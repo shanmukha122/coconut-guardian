@@ -6,16 +6,44 @@ import io
 from ultralytics import YOLO
 import requests
 import warnings
+import os
 
 # Suppress warnings
 warnings.filterwarnings('ignore')
 
 app = Flask(__name__)
-CORS(app)  # Allow all origins for development
+# Allow Vercel frontend and local testing
+CORS(app, origins=["*"])
+
+# --- Weights Download (for remote deployment) ---
+WEIGHTS_DIR = os.path.join(os.path.dirname(__file__), "weights")
+os.makedirs(WEIGHTS_DIR, exist_ok=True)
+WEIGHTS_FILE = os.path.join(WEIGHTS_DIR, "bestcoconutdisease.pt")
+
+# Try to download weights if URL is provided and file doesn't exist
+weights_url = os.environ.get("BACKEND_WEIGHTS_URL")
+if not os.path.exists(WEIGHTS_FILE) and weights_url:
+    print(f"Downloading model weights from {weights_url}...")
+    try:
+        response = requests.get(weights_url, stream=True)
+        response.raise_for_status()
+        total_size = int(response.headers.get('content-length', 0))
+        downloaded = 0
+        with open(WEIGHTS_FILE, 'wb') as f:
+            for chunk in response.iter_content(chunk_size=8192):
+                if chunk:
+                    f.write(chunk)
+                    downloaded += len(chunk)
+                    if total_size > 0:
+                        percent = (downloaded / total_size) * 100
+                        print(f"  Progress: {percent:.1f}%", end='\r')
+        print(f"\nWeights downloaded successfully to {WEIGHTS_FILE}")
+    except Exception as e:
+        print(f"Error downloading weights: {e}")
 
 # --- Model Loading ---
-# IMPORTANT: Move your 'bestcoconutdisease.pt' file into the 'backend' folder.
-MODEL_PATH = 'bestcoconutdisease.pt'
+# Use downloaded weights if available, otherwise use local file
+MODEL_PATH = WEIGHTS_FILE if os.path.exists(WEIGHTS_FILE) else 'bestcoconutdisease.pt'
 model = None
 
 try:
@@ -33,11 +61,11 @@ try:
     torch.load = patched_torch_load
     
     model = YOLO(MODEL_PATH)
-    print("Ultralytics YOLO model loaded successfully!")
+    print(f"Ultralytics YOLO model loaded successfully from {MODEL_PATH}!")
     
 except FileNotFoundError:
-    print(f"Error: Model file '{MODEL_PATH}' not found in the backend folder.")
-    print("Please ensure 'bestcoconutdisease.pt' is in the same directory as app.py")
+    print(f"Error: Model file not found at {MODEL_PATH}.")
+    print("Please set BACKEND_WEIGHTS_URL environment variable or place bestcoconutdisease.pt in the backend folder.")
     model = None
 except Exception as e:
     print(f"Error loading model: {e}")

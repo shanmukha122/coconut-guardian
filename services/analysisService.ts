@@ -102,7 +102,9 @@ export const analyzeWithCustomModel = async (imageFile: File): Promise<{ predict
   formData.append('file', imageFile);
 
   try {
-        const response = await fetch('http://127.0.0.1:5000/predict', {
+    // Use environment variable for backend URL, fallback to localhost for development
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://127.0.0.1:5000';
+    const response = await fetch(`${backendUrl}/predict`, {
       method: 'POST',
       body: formData,
     });
