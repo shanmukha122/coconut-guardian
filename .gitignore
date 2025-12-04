@@ -1,13 +1,32 @@
-# Python virtualenv
-backend/.venv/
+# Python virtualenvs
+backend/venv/
+.venv/
 
 # Python artifacts
 *.pyc
 __pycache__/
 
 # env / secrets
-.env
+.env*
 .env.local
+.env.production
+.env.development
 
 # Editor
 .vscode/
+.idea/
+
+# Frontend build and dependencies
+dist/
+node_modules/
+.DS_Store
+/.vite/
+
+# OS
+*.log
+
+# Model weights and large binaries
+*.pt
+backend/weights/*.pt
+models/
+*.bin
