@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: coconut-guardian-backend
+    env: python
+    plan: free
+    region: oregon
+    buildCommand: "pip install -r backend/requirements.txt"
+    startCommand: "gunicorn -w 2 -b 0.0.0.0:$PORT backend.app:app"
+    autoDeploy: true
+    healthCheckPath: "/health"
