@@ -77,6 +77,16 @@ except Exception as e:
 class_names = ['bud root dropping', 'bud rot', 'gray leaf spot', 'leaf rot', 'stembleeding']
 
 
+@app.route('/health', methods=['GET'])
+def health():
+    """Health check endpoint to verify the backend is running."""
+    return jsonify({
+        'status': 'ok',
+        'model_loaded': model is not None,
+        'message': 'Backend is running'
+    }), 200
+
+
 @app.route('/predict', methods=['POST'])
 def predict():
     if model is None:
