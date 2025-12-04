@@ -1,5 +1,5 @@
 import torch
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from PIL import Image
 import io
@@ -11,7 +11,10 @@ import os
 # Suppress warnings
 warnings.filterwarnings('ignore')
 
-app = Flask(__name__)
+# Serve built frontend from Vite's dist directory
+PROJECT_ROOT = os.path.dirname(os.path.dirname(__file__))
+DIST_DIR = os.path.join(PROJECT_ROOT, "dist")
+app = Flask(__name__, static_folder=DIST_DIR, static_url_path='')
 # Allow Vercel frontend and local testing
 CORS(app, origins=["*"])
 
@@ -75,6 +78,22 @@ except Exception as e:
 # --- Class Names ---
 # This is the list you provided.
 class_names = ['bud root dropping', 'bud rot', 'gray leaf spot', 'leaf rot', 'stembleeding']
+
+
+# --- Frontend Routes ---
+@app.route('/', methods=['GET'])
+def index():
+    # Serve the frontend entrypoint
+    return send_from_directory(DIST_DIR, 'index.html')
+
+
+@app.route('/<path:path>', methods=['GET'])
+def static_files(path):
+    # Serve static files if they exist; otherwise fall back to index.html for SPA routing
+    full_path = os.path.join(DIST_DIR, path)
+    if os.path.exists(full_path):
+        return send_from_directory(DIST_DIR, path)
+    return send_from_directory(DIST_DIR, 'index.html')
 
 
 @app.route('/health', methods=['GET'])
